@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://delp.com.br/eav-piloto/schemas/state.modo2.v0.2",
+  "title": "Modo 2 State Aggregate (Paralelos + Flagger + Redteam)",
+  "description": "Agregação consolidada do Modo 2. v0.2: section_id em bloqueantes_top4 (Class N attribution opcional) + counters frontmatter via items_breakdown.",
+  "type": "object",
+  "required": [
+    "schema",
+    "project_slug",
+    "tenant_id",
+    "vertical_id",
+    "modo_concluido",
+    "produced_at",
+    "proposal_type",
+    "product_type",
+    "items_total",
+    "items_breakdown",
+    "items_consolidados",
+    "flags_finais_pos_redteam",
+    "bloqueantes_top4",
+    "redteam_summary"
+  ],
+  "properties": {
+    "schema": { "const": "state.modo2.v0.2" },
+    "project_slug": { "type": "string" },
+    "tenant_id": { "type": "string" },
+    "vertical_id": { "type": "string" },
+    "modo_concluido": { "const": 2 },
+    "produced_at": { "type": "string", "format": "date-time" },
+    "proposal_type": { "enum": ["estimativa", "b2b", "compra"] },
+    "product_type": { "enum": ["subsea", "vasos", "estruturas"] },
+    "specialist_used": { "type": "string" },
+    "mode_hint": { "enum": ["simplified", "complete"] },
+
+    "items_total": { "type": "integer", "minimum": 50 },
+
+    "items_breakdown": {
+      "type": "object",
+      "description": "Counters por agente (Contract B2 fix).",
+      "required": ["tech_engineer", "commercial_log"],
+      "properties": {
+        "tech_engineer": { "$ref": "#/$defs/agent_counters" },
+        "commercial_log": { "$ref": "#/$defs/agent_counters" },
+        "subsea_specialist": { "$ref": "#/$defs/agent_counters" },
+        "vasos_specialist": { "$ref": "#/$defs/agent_counters" },
+        "estruturas_specialist": { "$ref": "#/$defs/agent_counters" }
+      }
+    },
+
+    "items_consolidados": {
+      "type": "object",
+      "required": ["confirmado", "premissa", "nao_identificado", "percentuais"],
+      "properties": {
+        "confirmado": { "type": "integer", "minimum": 0 },
+        "premissa": { "type": "integer", "minimum": 0 },
+        "nao_identificado": { "type": "integer", "minimum": 0 },
+        "percentuais": {
+          "type": "object",
+          "required": ["confirmado_pct", "premissa_pct", "nao_identificado_pct"],
+          "properties": {
+            "confirmado_pct": { "type": "number" },
+            "premissa_pct": { "type": "number" },
+            "nao_identificado_pct": { "type": "number" }
+          }
+        }
+      }
+    },
+
+    "flags_finais_pos_redteam": {
+      "type": "object",
+      "required": ["bloqueantes", "relevantes", "observacoes", "total"],
+      "properties": {
+        "bloqueantes": { "type": "integer", "minimum": 0 },
+        "relevantes": { "type": "integer", "minimum": 0 },
+        "observacoes": { "type": "integer", "minimum": 0 },
+        "total": { "type": "integer", "minimum": 0 },
+        "dedups_aplicados": { "type": "integer", "minimum": 0 },
+        "patches_aplicados": { "type": "integer", "minimum": 0 },
+        "nota": { "type": "string" }
+      }
+    },
+
+    "bloqueantes_top4": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["flag_id", "prioridade", "label", "source_agent", "proposed_action"],
+        "properties": {
+          "flag_id": { "type": "string", "pattern": "^FLAG-B-" },
+          "prioridade": { "type": "integer", "minimum": 1, "maximum": 3 },
+          "label": { "type": "string", "minLength": 10 },
+          "source_agent": { "type": "string" },
+          "section_id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 11,
+            "description": "Seção MASTERPLAN à qual a flag pertence (Class N attribution real). Opcional em v0.2 — se ausente, script remove coluna §11 flags."
+          },
+          "proposed_action": { "type": "string", "minLength": 20 },
+          "impacto_potencial": { "type": "string" }
+        }
+      }
+    },
+
+    "lacunas_modo1_status": { "type": "array" },
+    "vd002_preview_score": { "type": "object" },
+
+    "redteam_patches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["patch_id", "tipo", "alvo", "descricao"],
+        "properties": {
+          "patch_id": { "type": "string", "pattern": "^P-" },
+          "tipo": { "enum": ["downgrade_specificity", "typo_correction", "flag_renumber", "flag_add", "label_consistency", "rebaixamento_state"] },
+          "alvo": { "type": "string" },
+          "descricao": { "type": "string" },
+          "aplicar_em": { "type": "string" }
+        }
+      }
+    },
+
+    "redteam_summary": {
+      "type": "object",
+      "required": ["items_auditados", "alucinacoes", "contradicoes", "paranoia_ratio", "limite_paranoia", "veredito"],
+      "properties": {
+        "items_auditados": { "type": "integer", "minimum": 0 },
+        "alucinacoes": { "type": "integer", "minimum": 0 },
+        "premissas_frouxas": { "type": "integer", "minimum": 0 },
+        "contradicoes": { "type": "integer", "minimum": 0 },
+        "nao_identificados_orfaos": { "type": "integer", "minimum": 0 },
+        "paranoia_ratio": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "limite_paranoia": { "type": "number" },
+        "red_lines_preservadas": { "type": "integer", "minimum": 0 },
+        "veredito": { "enum": ["saudavel", "paranoico", "complacente"] }
+      }
+    },
+
+    "secao_11_riscos": { "type": "object" }
+  },
+
+  "$defs": {
+    "agent_counters": {
+      "type": "object",
+      "required": ["total", "confirmado", "premissa", "nao_identificado", "bloqueantes", "relevantes", "observacoes"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "confirmado": { "type": "integer", "minimum": 0 },
+        "premissa": { "type": "integer", "minimum": 0 },
+        "nao_identificado": { "type": "integer", "minimum": 0 },
+        "bloqueantes": { "type": "integer", "minimum": 0 },
+        "relevantes": { "type": "integer", "minimum": 0 },
+        "observacoes": { "type": "integer", "minimum": 0 },
+        "confidence_media": { "type": "number" },
+        "cgf_conflitos": { "type": "integer" },
+        "hh_ton_band_qualitative": { "type": "string" },
+        "hh_ton_dentro_banda": { "type": "boolean" },
+        "red_heuristics_fired": { "type": "array", "items": { "type": "string" } },
+        "red_heuristics_coverage": { "enum": ["completa", "parcial"] }
+      }
+    }
+  }
+}

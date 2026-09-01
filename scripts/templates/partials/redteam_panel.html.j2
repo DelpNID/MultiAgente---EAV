@@ -1,0 +1,168 @@
+<section id="redteam" role="region" aria-labelledby="redteam-title">
+  <h2 id="redteam-title">§4.5 — Auditoria red-team (gate adversarial)</h2>
+
+  {% if ctx.skip %}
+    {# Skip-aware placeholder: proposta tipo estimativa pula este gate ------ #}
+    <div style="background:#e0e7ff;border:1px solid #c7d2fe;color:#3730a3;padding:14px 18px;border-radius:6px;font-size:13px;line-height:1.55">
+      <strong>⊘ Não aplicável</strong> — {{ ctx.razao }}
+      <p style="margin:6px 0 0 0;color:var(--muted);font-size:12px">
+        O gate red-team adversarial roda apenas para propostas
+        <code>proposal_type ∈ {compra, b2b}</code>. Para
+        <code>estimativa</code>, o pipeline Modo 2 simplificado pula o
+        flagger e o redteam (CLAUDE.md §6.4).
+      </p>
+    </div>
+  {% else %}
+
+    {# ============================================================
+       Veredito badge + gauge paranoia (linha de topo)
+       ============================================================ #}
+    <div style="display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center;margin-bottom:20px">
+      <div style="text-align:center">
+        <div style="font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:6px">Veredito</div>
+        <div
+          style="background:{{ ctx.veredito_cor }};color:white;padding:14px 28px;border-radius:8px;font-size:22px;font-weight:700;letter-spacing:2px;text-transform:uppercase;display:inline-block">
+          {{ ctx.veredito }}
+        </div>
+      </div>
+
+      <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:12px 16px;display:flex;align-items:center;gap:18px">
+        <div style="text-align:center;flex-shrink:0">
+          <svg viewBox="0 0 200 120" width="200" height="120" role="img" aria-label="Gauge paranoia">
+            {# Arco de fundo (semicírculo de 180° -> 0°) #}
+            <path d="M 20 100 A 80 80 0 0 1 180 100" stroke="#e5e5e5" stroke-width="14" fill="none" />
+            {# Banda verde (0 -> ~0.05 do ratio) ~= ângulos π -> π*(1-0.05) #}
+            <path d="M 20 100 A 80 80 0 0 1 32.55 47.51" stroke="#2d6a4f" stroke-width="14" fill="none" opacity="0.85" />
+            {# Banda amber (0.05 -> 0.15) #}
+            <path d="M 32.55 47.51 A 80 80 0 0 1 76.46 22.10" stroke="#f59e0b" stroke-width="14" fill="none" opacity="0.85" />
+            {# Banda vermelha (0.15 -> 1.0) #}
+            <path d="M 76.46 22.10 A 80 80 0 0 1 180 100" stroke="#C00000" stroke-width="14" fill="none" opacity="0.85" />
+            {# Tick do limite_paranoia (preto) #}
+            <line
+              x1="{{ ctx.gauge.limite_tick_x1 }}"
+              y1="{{ ctx.gauge.limite_tick_y1 }}"
+              x2="{{ ctx.gauge.limite_tick_x2 }}"
+              y2="{{ ctx.gauge.limite_tick_y2 }}"
+              stroke="#1a1a1a" stroke-width="2" />
+            {# Needle #}
+            <line
+              x1="{{ ctx.gauge.cx }}"
+              y1="{{ ctx.gauge.cy }}"
+              x2="{{ ctx.gauge.needle_x }}"
+              y2="{{ ctx.gauge.needle_y }}"
+              stroke="{{ ctx.paranoia_color }}" stroke-width="3" stroke-linecap="round" />
+            <circle cx="{{ ctx.gauge.cx }}" cy="{{ ctx.gauge.cy }}" r="5" fill="{{ ctx.paranoia_color }}" />
+          </svg>
+          <div style="font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-top:2px">Paranoia ratio</div>
+        </div>
+        <div style="line-height:1.5">
+          <div style="font-size:28px;font-weight:700;color:{{ ctx.paranoia_color }};font-variant-numeric:tabular-nums">
+            {{ "%.3f"|format(ctx.paranoia_ratio) }}
+          </div>
+          <div style="font-size:12px;color:var(--muted)">
+            limite: <strong>{{ "%.2f"|format(ctx.limite_paranoia) }}</strong>
+            ({{ ctx.paranoia_band | upper }})
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px">
+            Verde &lt; 0.05 · Âmbar 0.05–0.15 · Vermelho &gt; 0.15
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# ============================================================
+       6 KPI cards
+       ============================================================ #}
+    <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:20px">
+      {% for k in ctx.kpis %}
+        <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:10px 12px;text-align:center">
+          <div style="font-size:10px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;line-height:1.2;min-height:24px">
+            {{ k.label }}
+          </div>
+          <div style="font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px;color:{% if k.severity == 'red' %}var(--delp-red){% elif k.severity == 'amber' %}#d97706{% elif k.severity == 'ok' %}#2d6a4f{% else %}var(--fg){% endif %}">
+            {{ k.value }}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    {# ============================================================
+       Patches table (filterable by tipo)
+       ============================================================ #}
+    <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:6px">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);gap:12px;flex-wrap:wrap">
+        <div>
+          <span style="font-weight:600;color:var(--fg)">Patches sugeridos</span>
+          <span style="color:var(--muted);font-size:12px;margin-left:8px">{{ ctx.total_patches }} total</span>
+        </div>
+        {% if ctx.tipos_disponiveis %}
+          <div>
+            <label for="rt-tipo-filter" style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-right:6px">Filtrar tipo:</label>
+            <select id="rt-tipo-filter" style="padding:4px 8px;border:1px solid var(--border);border-radius:4px;background:var(--bg);color:var(--fg);font-size:12px">
+              <option value="">— todos —</option>
+              {% for t in ctx.tipos_disponiveis %}
+                <option value="{{ t }}">{{ t }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        {% endif %}
+      </div>
+      <div style="overflow-x:auto">
+        <table id="rt-patches-table" style="width:100%;border-collapse:collapse;font-size:12px">
+          <thead>
+            <tr style="background:rgba(192,0,0,0.06);color:var(--fg)">
+              <th style="text-align:left;padding:8px 12px;font-weight:600">ID</th>
+              <th style="text-align:left;padding:8px 12px;font-weight:600">Tipo</th>
+              <th style="text-align:left;padding:8px 12px;font-weight:600">Alvo</th>
+              <th style="text-align:left;padding:8px 12px;font-weight:600">Descrição</th>
+              <th style="text-align:left;padding:8px 12px;font-weight:600">Aplicar em</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in ctx.patches %}
+              <tr class="rt-patch" data-tipo="{{ p.tipo }}" style="border-top:1px solid var(--border)">
+                <td style="padding:8px 12px;font-family:Menlo,Consolas,monospace;font-size:11px;color:var(--delp-red);font-weight:600;white-space:nowrap">{{ p.patch_id }}</td>
+                <td style="padding:8px 12px"><code style="background:rgba(192,0,0,0.08);padding:2px 6px;border-radius:3px;font-size:11px">{{ p.tipo }}</code></td>
+                <td style="padding:8px 12px;font-family:Menlo,Consolas,monospace;font-size:11px">{{ p.alvo }}</td>
+                <td style="padding:8px 12px;line-height:1.5">{{ p.descricao }}</td>
+                <td style="padding:8px 12px;font-size:11px;color:var(--muted)">{{ p.aplicar_em }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" style="padding:24px;text-align:center;color:var(--muted);font-style:italic">Nenhum patch sugerido — auditoria limpa.</td></tr>
+            {% endfor %}
+            <tr id="rt-empty" hidden><td colspan="5" style="padding:24px;text-align:center;color:var(--muted);font-style:italic">Nenhum patch corresponde ao filtro.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <p style="font-size:11px;color:var(--muted);margin:12px 0 0 0">
+      Patches são correções sugeridas pelo agente <code>redteam</code> após auditoria adversarial.
+      Aplicar em <code>modo3_consolidacao</code> = entrar na consolidação Modo 3;
+      <code>revisao</code> = ajustar manualmente no arquivo do agente upstream;
+      <code>next_modo</code> = guardar para Modo 4 entregáveis.
+    </p>
+
+    {# Filter wiring (vanilla JS, sem libs) -------------------------------- #}
+    <script>
+      (function () {
+        var sel = document.getElementById('rt-tipo-filter');
+        if (!sel) return;
+        function applyFilter() {
+          var v = sel.value;
+          var rows = document.querySelectorAll('#rt-patches-table tr.rt-patch');
+          var visible = 0;
+          for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            var ok = !v || r.getAttribute('data-tipo') === v;
+            r.style.display = ok ? '' : 'none';
+            if (ok) visible++;
+          }
+          var empty = document.getElementById('rt-empty');
+          if (empty) empty.hidden = visible !== 0;
+        }
+        sel.addEventListener('change', applyFilter);
+      })();
+    </script>
+  {% endif %}
+</section>

@@ -1,0 +1,371 @@
+<section id="items" role="region" aria-labelledby="items-title">
+  <h2 id="items-title">§4.1 MASTERPLAN — Explorador de items ({{ ctx.total_items }})</h2>
+
+  <div style="display:grid;grid-template-columns:240px 1fr;gap:24px;align-items:start">
+    {# ============================================================
+       Sidebar de filtros (esquerda dentro do main)
+       ============================================================ #}
+    <aside id="items-filters" style="background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:16px;font-size:13px;position:sticky;top:48px;max-height:calc(100vh - 64px);overflow-y:auto">
+      <div style="font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:12px">Filtros</div>
+
+      <div style="margin-bottom:14px">
+        <label for="f-search" style="display:block;font-weight:600;margin-bottom:4px">Busca (ID / texto)</label>
+        <input id="f-search" type="search" placeholder="ex: m2.tech.1.1 ou cladding" style="width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:4px;background:var(--bg);color:var(--fg);font-size:12px">
+      </div>
+
+      <div style="margin-bottom:14px">
+        <div style="font-weight:600;margin-bottom:4px">Seções</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:12px">
+          {% for sid, slabel in ctx.filter_options.sections %}
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer">
+              <input type="checkbox" class="f-section" value="{{ sid }}" style="cursor:pointer"> §{{ sid }}
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px">
+        <div style="font-weight:600;margin-bottom:4px">Agentes</div>
+        <div style="display:flex;flex-direction:column;gap:2px;font-size:12px">
+          {% for akey, alabel in ctx.filter_options.agents %}
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer">
+              <input type="checkbox" class="f-agent" value="{{ akey }}" style="cursor:pointer"> {{ alabel }}
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px">
+        <div style="font-weight:600;margin-bottom:4px">Estados</div>
+        <div style="display:flex;flex-direction:column;gap:2px;font-size:12px">
+          {% for st in ctx.filter_options.states %}
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer">
+              <input type="checkbox" class="f-state" value="{{ st }}" style="cursor:pointer"> {{ st | replace("NAO_IDENTIFICADO", "NÃO IDENT.") | replace("_", " ") | capitalize }}
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px">
+        <div style="font-weight:600;margin-bottom:4px">Flags</div>
+        <div style="display:flex;flex-direction:column;gap:2px;font-size:12px">
+          {% for fl in ctx.filter_options.flags %}
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer">
+              <input type="checkbox" class="f-flag" value="{{ fl }}" style="cursor:pointer">
+              {% if fl == "bloqueante" %}🔴{% elif fl == "relevante" %}🟡{% elif fl == "observacao" %}🔵{% else %}⚪{% endif %}
+              {{ fl | capitalize }}
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px">
+        <div style="font-weight:600;margin-bottom:4px">Confiança ≥ <span id="f-conf-display">0</span>%</div>
+        <input id="f-confidence" type="range" min="0" max="100" value="0" step="5" style="width:100%">
+      </div>
+
+      <button type="button" id="f-clear" style="width:100%;padding:8px 12px;background:var(--delp-red);color:white;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase">Limpar filtros</button>
+
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:11px;color:var(--muted)">
+        <span id="f-count">{{ ctx.total_items }}</span> / {{ ctx.total_items }} items visíveis
+      </div>
+    </aside>
+
+    {# ============================================================
+       Tabela de items
+       ============================================================ #}
+    <div id="items-table-wrap" style="overflow-x:auto;background:var(--card-bg);border:1px solid var(--border);border-radius:6px">
+      <table id="items-table" style="width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed">
+        <colgroup>
+          <col style="width:90px">
+          <col style="width:50px">
+          <col style="width:90px">
+          <col style="width:90px">
+          <col>
+          <col style="width:60px">
+          <col style="width:70px">
+        </colgroup>
+        <thead>
+          <tr style="background:var(--delp-red);color:white">
+            <th style="text-align:left;padding:8px 10px;font-weight:600">ID</th>
+            <th style="text-align:center;padding:8px 10px;font-weight:600">§</th>
+            <th style="text-align:left;padding:8px 10px;font-weight:600">Agente</th>
+            <th style="text-align:left;padding:8px 10px;font-weight:600">Estado</th>
+            <th style="text-align:left;padding:8px 10px;font-weight:600">Resposta resumida</th>
+            <th style="text-align:right;padding:8px 10px;font-weight:600">Conf.</th>
+            <th style="text-align:left;padding:8px 10px;font-weight:600">Flag</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for it in ctx['items'] %}
+            <tr class="item-row"
+                data-section="{{ it.section_id }}"
+                data-agent="{{ it.agent }}"
+                data-state="{{ it.state }}"
+                data-flag="{{ it.flag }}"
+                data-confidence="{{ "%.2f"|format(it.confidence) }}"
+                data-text="{{ it.data_text }}"
+                style="border-top:1px solid var(--border);cursor:pointer"
+                onclick="window.__eav_items && window.__eav_items.toggleDetail('{{ it.id }}')">
+              <td style="padding:6px 10px;font-family:Menlo,Consolas,monospace;font-size:11px;color:var(--delp-red);font-weight:600">{{ it.id }}</td>
+              <td style="padding:6px 10px;text-align:center">{{ it.section_id }}</td>
+              <td style="padding:6px 10px;font-size:11px">{{ it.agent_label }}</td>
+              <td style="padding:6px 10px;font-size:11px">
+                {% if it.state == "CONFIRMADO" %}
+                  <span style="color:#2d6a4f;font-weight:600">CONFIRM.</span>
+                {% elif it.state == "PREMISSA" %}
+                  <span style="color:#d97706;font-weight:600">PREMISSA</span>
+                {% elif it.state == "NAO_IDENTIFICADO" %}
+                  <span style="color:#dc2626;font-weight:600">NÃO IDENT.</span>
+                {% else %}
+                  <span style="color:var(--muted)">—</span>
+                {% endif %}
+              </td>
+              <td style="padding:6px 10px;line-height:1.4">
+                <div style="font-weight:600;color:var(--fg);margin-bottom:2px">{{ it.label }}</div>
+                <div style="color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ it.value_short }}</div>
+              </td>
+              <td style="padding:6px 10px;text-align:right;font-variant-numeric:tabular-nums">{{ it.confidence_pct }}%</td>
+              <td style="padding:6px 10px">
+                {% if it.flag == "bloqueante" %}<span title="BLOQUEANTE" style="color:var(--delp-red);font-weight:600">🔴 BLOQ</span>
+                {% elif it.flag == "relevante" %}<span title="RELEVANTE" style="color:#d97706">🟡 REL</span>
+                {% elif it.flag == "observacao" %}<span title="OBSERVAÇÃO" style="color:#3b82f6">🔵 OBS</span>
+                {% else %}<span style="color:var(--muted)">—</span>{% endif %}
+              </td>
+            </tr>
+            <tr id="detail-{{ it.id }}" class="item-detail" hidden
+                data-parent="{{ it.id }}">
+              <td colspan="7" style="background:rgba(192,0,0,0.04);padding:14px 18px;font-size:12px;line-height:1.55;border-top:1px solid var(--border)">
+                <div style="margin-bottom:8px"><strong style="color:var(--muted);font-weight:600;letter-spacing:1px;font-size:11px;text-transform:uppercase">Valor completo:</strong></div>
+                <div style="white-space:pre-wrap;background:var(--bg);padding:10px 12px;border-radius:4px;border:1px solid var(--border);margin-bottom:10px">{{ it.value_full }}</div>
+                {% if it.source %}
+                  <div style="margin-bottom:6px"><strong style="color:var(--muted);font-weight:600;letter-spacing:1px;font-size:11px;text-transform:uppercase">Fonte:</strong> {{ it.source }}</div>
+                {% endif %}
+                {% if it.flag_reason %}
+                  <div style="margin-bottom:6px"><strong style="color:var(--muted);font-weight:600;letter-spacing:1px;font-size:11px;text-transform:uppercase">Razão da flag:</strong> {{ it.flag_reason }}</div>
+                {% endif %}
+                {% if it.proposed_action %}
+                  <div style="margin-bottom:6px"><strong style="color:var(--muted);font-weight:600;letter-spacing:1px;font-size:11px;text-transform:uppercase">Ação proposta:</strong> {{ it.proposed_action }}</div>
+                {% endif %}
+                {% if it.red_heuristic %}
+                  <div><strong style="color:var(--muted);font-weight:600;letter-spacing:1px;font-size:11px;text-transform:uppercase">Heurística:</strong> <code style="background:rgba(192,0,0,0.08);padding:2px 6px;border-radius:3px;color:var(--delp-red);font-weight:600">{{ it.red_heuristic }}</code></div>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          <tr id="items-empty" hidden>
+            <td colspan="7" style="padding:32px;text-align:center;color:var(--muted);font-style:italic">Nenhum item corresponde aos filtros.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {# ============================================================
+     Cross-filter event bus + applyFilters + URL hash sync + toggle
+     ============================================================ #}
+  <script>
+  (function () {
+    "use strict";
+
+    // ---- Bus singleton ----
+    var bus = {
+      state: { sections: [], agents: [], states: [], flags: [], confidence: [0, 100], search: "" },
+      listeners: [],
+      set: function (partial) {
+        var k;
+        for (k in partial) {
+          if (Object.prototype.hasOwnProperty.call(partial, k)) {
+            this.state[k] = partial[k];
+          }
+        }
+        this._syncUI();
+        this._syncHash();
+        this.notify();
+      },
+      clear: function () {
+        this.state = { sections: [], agents: [], states: [], flags: [], confidence: [0, 100], search: "" };
+        this._syncUI();
+        this._syncHash();
+        this.notify();
+      },
+      notify: function () {
+        var i;
+        for (i = 0; i < this.listeners.length; i++) {
+          try { this.listeners[i](this.state); } catch (e) { /* swallow */ }
+        }
+      },
+      _syncUI: function () {
+        var st = this.state;
+        // Checkbox groups
+        var groups = [
+          ["f-section", st.sections.map(String)],
+          ["f-agent", st.agents],
+          ["f-state", st.states],
+          ["f-flag", st.flags]
+        ];
+        groups.forEach(function (g) {
+          var nodes = document.querySelectorAll("." + g[0]);
+          for (var i = 0; i < nodes.length; i++) {
+            nodes[i].checked = g[1].indexOf(nodes[i].value) !== -1;
+          }
+        });
+        // Confidence slider
+        var cs = document.getElementById("f-confidence");
+        var cd = document.getElementById("f-conf-display");
+        if (cs) cs.value = String(st.confidence[0]);
+        if (cd) cd.textContent = String(st.confidence[0]);
+        // Search
+        var sr = document.getElementById("f-search");
+        if (sr) sr.value = st.search;
+      },
+      _syncHash: function () {
+        // Only write hash when items section is the current target;
+        // avoid clobbering sidebar nav (#hero, #tipo, etc).
+        var cur = (location.hash || "").split("?")[0];
+        if (cur !== "#items" && cur !== "") return;
+        var st = this.state;
+        var qs = new URLSearchParams();
+        if (st.sections.length) qs.set("sections", st.sections.join(","));
+        if (st.agents.length) qs.set("agents", st.agents.join(","));
+        if (st.states.length) qs.set("states", st.states.join(","));
+        if (st.flags.length) qs.set("flags", st.flags.join(","));
+        if (st.confidence[0] > 0) qs.set("conf", String(st.confidence[0]));
+        if (st.search) qs.set("q", st.search);
+        var s = qs.toString();
+        var newHash = s ? ("#items?" + s) : "#items";
+        if (location.hash !== newHash) {
+          history.replaceState(null, "", newHash);
+        }
+      },
+      _readHash: function () {
+        var h = location.hash || "";
+        if (h.indexOf("#items") !== 0) return;
+        var parts = h.split("?");
+        if (parts.length < 2) return;
+        var qs = new URLSearchParams(parts[1]);
+        var st = this.state;
+        if (qs.has("sections")) st.sections = qs.get("sections").split(",").filter(Boolean);
+        if (qs.has("agents")) st.agents = qs.get("agents").split(",").filter(Boolean);
+        if (qs.has("states")) st.states = qs.get("states").split(",").filter(Boolean);
+        if (qs.has("flags")) st.flags = qs.get("flags").split(",").filter(Boolean);
+        if (qs.has("conf")) st.confidence = [parseInt(qs.get("conf"), 10) || 0, 100];
+        if (qs.has("q")) st.search = qs.get("q");
+      }
+    };
+    window.__eav_filter = bus;
+
+    // ---- Items section helpers (toggle detail row) ----
+    var items = {
+      toggleDetail: function (id) {
+        var d = document.getElementById("detail-" + id);
+        if (!d) return;
+        d.hidden = !d.hidden;
+      }
+    };
+    window.__eav_items = items;
+
+    // ---- Apply filters ----
+    function applyFilters() {
+      var st = bus.state;
+      // Cast to canonical types
+      var sec = st.sections.map(function (s) { return String(s); });
+      var ags = st.agents.slice();
+      var sts = st.states.slice();
+      var fls = st.flags.slice();
+      var minConf = (st.confidence && st.confidence[0]) ? st.confidence[0] / 100 : 0;
+      var q = (st.search || "").toLowerCase().trim();
+
+      var rows = document.querySelectorAll("#items-table tr.item-row");
+      var visible = 0;
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var ok = true;
+        if (sec.length && sec.indexOf(r.getAttribute("data-section")) === -1) ok = false;
+        if (ok && ags.length && ags.indexOf(r.getAttribute("data-agent")) === -1) ok = false;
+        if (ok && sts.length && sts.indexOf(r.getAttribute("data-state")) === -1) ok = false;
+        if (ok && fls.length && fls.indexOf(r.getAttribute("data-flag")) === -1) ok = false;
+        if (ok) {
+          var c = parseFloat(r.getAttribute("data-confidence") || "0");
+          if (c < minConf) ok = false;
+        }
+        if (ok && q) {
+          var txt = r.getAttribute("data-text") || "";
+          if (txt.indexOf(q) === -1) ok = false;
+        }
+        r.style.display = ok ? "" : "none";
+        // Toggle detail sibling (must hide when row hidden)
+        var pid = r.children[0] ? (r.children[0].textContent || "").trim() : null;
+        if (pid) {
+          var det = document.getElementById("detail-" + pid);
+          if (det) {
+            if (!ok) det.hidden = true;
+            det.style.display = ok ? "" : "none";
+          }
+        }
+        if (ok) visible++;
+      }
+      var counter = document.getElementById("f-count");
+      if (counter) counter.textContent = String(visible);
+      var empty = document.getElementById("items-empty");
+      if (empty) empty.hidden = visible !== 0;
+    }
+    bus.listeners.push(applyFilters);
+
+    // ---- UI wiring ----
+    function wire() {
+      var clsMap = [
+        ["f-section", "sections", function (v) { return v; }],
+        ["f-agent", "agents", function (v) { return v; }],
+        ["f-state", "states", function (v) { return v; }],
+        ["f-flag", "flags", function (v) { return v; }]
+      ];
+      clsMap.forEach(function (entry) {
+        var cls = entry[0], key = entry[1];
+        var nodes = document.querySelectorAll("." + cls);
+        for (var i = 0; i < nodes.length; i++) {
+          nodes[i].addEventListener("change", function () {
+            var vals = [];
+            var n = document.querySelectorAll("." + cls);
+            for (var j = 0; j < n.length; j++) {
+              if (n[j].checked) vals.push(n[j].value);
+            }
+            var partial = {}; partial[key] = vals;
+            bus.set(partial);
+          });
+        }
+      });
+      var conf = document.getElementById("f-confidence");
+      if (conf) {
+        conf.addEventListener("input", function () {
+          var v = parseInt(conf.value, 10) || 0;
+          var disp = document.getElementById("f-conf-display");
+          if (disp) disp.textContent = String(v);
+          bus.set({ confidence: [v, 100] });
+        });
+      }
+      var search = document.getElementById("f-search");
+      if (search) {
+        var debounce = null;
+        search.addEventListener("input", function () {
+          clearTimeout(debounce);
+          debounce = setTimeout(function () { bus.set({ search: search.value || "" }); }, 120);
+        });
+      }
+      var clear = document.getElementById("f-clear");
+      if (clear) {
+        clear.addEventListener("click", function () { bus.clear(); });
+      }
+      // Hash on load
+      bus._readHash();
+      bus._syncUI();
+      applyFilters();
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", wire);
+    } else {
+      wire();
+    }
+  })();
+  </script>
+</section>

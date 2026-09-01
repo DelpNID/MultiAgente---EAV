@@ -1,0 +1,63 @@
+<section id="checklist" role="region" aria-labelledby="checklist-title">
+  <h2 id="checklist-title">Checklist documental</h2>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px">
+    {% for kpi in ctx.kpis %}
+      <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:20px;text-align:center">
+        <div style="font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase">{{ kpi.label }}</div>
+        <div style="font-size:32px;font-weight:700;color:var(--delp-red);margin-top:8px">{{ kpi.value }}</div>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if ctx.matriz.has_data %}
+    <div style="margin-bottom:24px">
+      <div style="font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Cross-tab status × criticidade</div>
+      <table style="width:100%;border-collapse:collapse;background:var(--card-bg);border:1px solid var(--border);border-radius:6px;overflow:hidden;font-size:13px">
+        <thead>
+          <tr style="background:var(--delp-red);color:white">
+            <th style="text-align:left;padding:10px 14px;font-weight:600">Status \ Criticidade</th>
+            {% for col in ctx.matriz.col_labels %}
+              <th style="text-align:center;padding:10px 14px;font-weight:600">{{ col }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in ctx.matriz.rows %}
+            <tr style="border-top:1px solid var(--border)">
+              <td style="padding:10px 14px;font-weight:600">{{ row.status_label }}</td>
+              {% for v in row.cells %}
+                <td style="padding:10px 14px;text-align:center">{{ v }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="color:var(--muted);font-size:13px;margin:0 0 24px 0">— Matriz 3×3 sem dados (re-rodar Modo 1 v0.2.0 para cross-tab estruturada). —</p>
+  {% endif %}
+
+  <div>
+    <div style="font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Lacunas críticas</div>
+    {% if ctx.lacunas %}
+      <ul style="list-style:none;padding:0;margin:0">
+        {% for lac in ctx.lacunas %}
+          <li style="background:var(--card-bg);border:1px solid var(--border);border-left:4px solid var(--delp-red);border-radius:4px;padding:14px 18px;margin-bottom:10px">
+            <div style="font-size:14px;font-weight:600;color:var(--fg);margin-bottom:4px">{{ lac.tipo_documento }}</div>
+            {% if lac.criticidade %}
+              <div style="font-size:11px;letter-spacing:1px;color:var(--delp-red);text-transform:uppercase;margin-bottom:6px">{{ lac.criticidade }}{% if lac.status %} · {{ lac.status }}{% endif %}</div>
+            {% endif %}
+            {% if lac.proposed_action %}
+              <div style="font-size:13px;line-height:1.5;color:var(--fg)"><strong style="color:var(--muted);font-weight:600">Ação proposta:</strong> {{ lac.proposed_action }}</div>
+            {% endif %}
+            {% if lac.referencia_kb %}
+              <div style="font-size:11px;color:var(--muted);margin-top:6px">Ref. KB: {{ lac.referencia_kb }}</div>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p style="color:var(--muted);font-size:13px;margin:0">— Nenhuma lacuna crítica registrada —</p>
+    {% endif %}
+  </div>
+</section>

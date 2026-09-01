@@ -1,0 +1,48 @@
+{
+  "vendor_version": "1.0.0",
+  "generated_at": "2026-05-25T00:00:00Z",
+  "assets": {
+    "chart.umd.min.js": {
+      "version": "4.4.1",
+      "sha256": "d2af8974e95271638772e9e9524db5b9a6f58d6ec2d5d781400447b4a31c681e",
+      "size_bytes": 205399,
+      "source_url": "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
+    },
+    "mermaid.min.js": {
+      "version": "10.9.0",
+      "sha256": "b2dbaa72ed85ae36025c33b2b56140e52a1413faf79e4a7a813825ccd4a56af5",
+      "size_bytes": 3335646,
+      "source_url": "https://unpkg.com/mermaid@10.9.0/dist/mermaid.min.js"
+    },
+    "d3.v7.min.js": {
+      "version": "7.8.5",
+      "sha256": "d6b03aefc9f6c44c7bc78713679c78c295028fa914319119e5cc4b4954855b1c",
+      "size_bytes": 279633,
+      "source_url": "https://cdn.jsdelivr.net/npm/d3@7.8.5/dist/d3.min.js"
+    },
+    "d3-sankey.min.js": {
+      "version": "0.12.3",
+      "sha256": "8286db5d6aa049cc6e8a546708943b79dfb4daaefb0ccf42af674ec0ee4c86be",
+      "size_bytes": 5652,
+      "source_url": "https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js"
+    },
+    "inter-400.woff2": {
+      "version": "rsms-3.19",
+      "sha256": "e06f6b1bc553aaea4e4668023ed0ab0a147129c3107f511bc7d03d361b0ae085",
+      "size_bytes": 111268,
+      "source_url": "https://rsms.me/inter/font-files/Inter-Regular.woff2"
+    },
+    "inter-600.woff2": {
+      "version": "rsms-3.19",
+      "sha256": "5cb7103e4e605989afebc03d989c79201e54b21b5183db33981f70db9178a301",
+      "size_bytes": 114812,
+      "source_url": "https://rsms.me/inter/font-files/Inter-SemiBold.woff2"
+    },
+    "inter-700.woff2": {
+      "version": "rsms-3.19",
+      "sha256": "fa888127b6da015b65569f0351f3b5c391ad928904951f1c20e9f8462a8d95ea",
+      "size_bytes": 114840,
+      "source_url": "https://rsms.me/inter/font-files/Inter-Bold.woff2"
+    }
+  }
+}

@@ -1,0 +1,116 @@
+<section id="masterplan-overview" role="region" aria-labelledby="masterplan-overview-title">
+  <h2 id="masterplan-overview-title">§4 MASTERPLAN — Visão geral</h2>
+
+  {# ---- 6 KPI cards (items totais + 3 estados + 2 flags) ---- #}
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px">
+    {% for kpi in ctx.kpis %}
+      <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:20px;text-align:center">
+        <div style="font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase">{{ kpi.label }}</div>
+        <div style="font-size:32px;font-weight:700;color:{{ kpi.cor | default('#C00000') }};margin-top:8px">{{ kpi.value }}</div>
+        {% if kpi.of is not none %}
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">de {{ kpi.of }}</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+
+  {# ---- Tabela de agentes Modo 2 ---- #}
+  {% if ctx.agents_table %}
+    <div style="margin-bottom:32px">
+      <div style="font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Análises por agente Modo 2</div>
+      <table style="width:100%;border-collapse:collapse;background:var(--card-bg);border:1px solid var(--border);border-radius:6px;overflow:hidden;font-size:13px">
+        <thead>
+          <tr style="background:var(--delp-red);color:white">
+            <th style="text-align:left;padding:10px 14px;font-weight:600">Agente</th>
+            <th style="text-align:right;padding:10px 14px;font-weight:600">Items</th>
+            <th style="text-align:right;padding:10px 14px;font-weight:600">Conf. média</th>
+            <th style="text-align:right;padding:10px 14px;font-weight:600">Red heuristics</th>
+            <th style="text-align:right;padding:10px 14px;font-weight:600">BLOQ</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in ctx.agents_table %}
+            <tr style="border-top:1px solid var(--border)">
+              <td style="padding:10px 14px;font-weight:600">{{ a.label }}</td>
+              <td style="padding:10px 14px;text-align:right">{{ a.items }}</td>
+              <td style="padding:10px 14px;text-align:right">{{ "%.2f"|format(a.confidence_media) }}</td>
+              <td style="padding:10px 14px;text-align:right">{{ a.red_heuristics_fired }}</td>
+              <td style="padding:10px 14px;text-align:right{% if a.bloqueantes > 0 %};color:var(--delp-red);font-weight:700{% endif %}">{{ a.bloqueantes }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+
+  {# ---- Heatmap SVG 11 secoes × 4 estados ----
+     Cores por coluna (state):
+       CONFIRMADO     -> verde      (#2d6a4f)
+       PREMISSA       -> âmbar      (#d97706)
+       NAO_IDENT.     -> laranja    (#dc2626 light)
+       BLOQUEANTE     -> delp red   (#C00000)
+     Opacidade = count / max_count (template calcula inline; max_count>=1).
+     Cells onclick -> cross-filter bus (window.__eav_filter.set).
+  #}
+  <div>
+    <div style="font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Heatmap — Seções × Estados</div>
+    <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:16px;overflow-x:auto">
+      {% set cell_w = 120 %}
+      {% set cell_h = 36 %}
+      {% set label_w = 200 %}
+      {% set states = ctx.heatmap.states %}
+      {% set n_cols = states | length %}
+      {% set n_rows = ctx.heatmap.sections | length %}
+      {% set svg_w = label_w + cell_w * n_cols + 16 %}
+      {% set svg_h = (n_rows + 1) * cell_h + 16 %}
+      {% set max_count = ctx.heatmap.max_count %}
+      <svg class="heatmap" viewBox="0 0 {{ svg_w }} {{ svg_h }}" width="100%" style="max-width:{{ svg_w }}px;font-family:'Inter',system-ui,sans-serif" role="img" aria-label="MASTERPLAN heatmap por seção e estado">
+        {# header row: state labels #}
+        {% for st in states %}
+          {% set x = label_w + loop.index0 * cell_w %}
+          <text x="{{ x + cell_w / 2 }}" y="{{ cell_h - 10 }}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--muted, #888)" style="letter-spacing:1px;text-transform:uppercase">{{ st | replace("NAO_IDENTIFICADO", "NAO IDENT") }}</text>
+        {% endfor %}
+        {# rows #}
+        {% for row in ctx.heatmap.sections %}
+          {% set y = (loop.index0 + 1) * cell_h %}
+          <text x="8" y="{{ y + cell_h * 0.62 }}" font-size="12" fill="var(--fg, #1a1a1a)" font-weight="500">{{ row.label }}</text>
+          {% for st in states %}
+            {% set x = label_w + loop.index0 * cell_w %}
+            {% set count = row.counts[st] %}
+            {# Opacidade proporcional, mas mínimo 0.10 para cells com count=0 ainda terem moldura visível #}
+            {% if count > 0 %}
+              {% set opacity = 0.18 + (count / max_count) * 0.82 %}
+            {% else %}
+              {% set opacity = 0.06 %}
+            {% endif %}
+            {# Cor base por estado — 4 hues distinct visualmente:
+               CONFIRMADO=verde, PREMISSA=amarelo, NAO_IDENT=laranja, BLOQ=delp red #}
+            {% if st == "CONFIRMADO" %}
+              {% set base = "45,106,79" %}
+            {% elif st == "PREMISSA" %}
+              {% set base = "234,179,8" %}
+            {% elif st == "NAO_IDENTIFICADO" %}
+              {% set base = "249,115,22" %}
+            {% else %}
+              {% set base = "192,0,0" %}
+            {% endif %}
+            <rect x="{{ x + 2 }}" y="{{ y + 2 }}" width="{{ cell_w - 4 }}" height="{{ cell_h - 4 }}"
+                  fill="rgba({{ base }},{{ "%.2f"|format(opacity) }})"
+                  stroke="var(--border, #ddd)" stroke-width="1"
+                  style="cursor:pointer;transition:filter .15s"
+                  onmouseover="this.style.filter='brightness(1.12)'"
+                  onmouseout="this.style.filter='none'"
+                  onclick="window.__eav_filter && window.__eav_filter.set({sections:[{{ row.section_id }}], states:[{% if st == 'BLOQUEANTE' %}{% else %}'{{ st }}'{% endif %}], flags:[{% if st == 'BLOQUEANTE' %}'bloqueante'{% endif %}]}); document.getElementById('items') && document.getElementById('items').scrollIntoView({behavior:'smooth',block:'start'});">
+              <title>§{{ row.section_id }} · {{ st }} · {{ count }} items — clique para filtrar</title>
+            </rect>
+            <text x="{{ x + cell_w / 2 }}" y="{{ y + cell_h * 0.62 }}" text-anchor="middle"
+                  font-size="14" font-weight="700"
+                  fill="{% if opacity > 0.45 %}white{% else %}var(--fg, #1a1a1a){% endif %}"
+                  pointer-events="none">{{ count }}</text>
+          {% endfor %}
+        {% endfor %}
+      </svg>
+      <p style="font-size:11px;color:var(--muted);margin:12px 0 0 0">Clique numa célula para filtrar a tabela de items abaixo por aquela seção/estado.</p>
+    </div>
+  </div>
+</section>

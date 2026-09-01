@@ -1,0 +1,115 @@
+<section id="agents-diagram" role="region" aria-labelledby="agents-title">
+  <h2 id="agents-title">§4.2 — Análises detalhadas por agente especialista</h2>
+
+  {# Mermaid flowchart LR. Vendor (mermaid 10.9.0) ja inlined no <head>. ----- #}
+  <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:24px;margin-bottom:16px">
+    {# `| safe`: ctx.mermaid_src eh gerado por _build_mermaid a partir de labels/keys
+       internas (state.modo2.json + counts), nao input externo do usuario. Sem o safe,
+       Jinja autoescape converte `<br/>` em `&lt;br/&gt;` e `-->` em `--&gt;` —
+       Mermaid 10.9.0 reporta "Syntax error in text". Veja FIX 2026-05-25. #}
+    <div class="mermaid" id="agents-flowchart">{{ ctx.mermaid_src | safe }}</div>
+  </div>
+
+  {# Botoes clicaveis (1 por agente). Disparam window.__eav_show_agent(key). - #}
+  <div style="margin-bottom:16px">
+    <div style="font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">
+      Detalhes do agente — clique abaixo
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      {% for a in ctx.agents %}
+        <button type="button"
+                data-agent="{{ a.key }}"
+                class="agent-pill"
+                onclick="window.__eav_show_agent('{{ a.key }}')"
+                style="padding:6px 14px;border:1px solid var(--delp-red);border-radius:16px;background:transparent;color:var(--delp-red);cursor:pointer;font-size:12px;font-family:inherit">
+          {{ a.label }}
+        </button>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# Painel "Detalhes do agente" — preenchido por JS ao clicar -------------- #}
+  <div id="agent-detail-panel"
+       role="region"
+       aria-live="polite"
+       style="background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:20px;min-height:140px">
+    <em style="color:var(--muted)">Clique em um agente acima para ver seus KPIs.</em>
+  </div>
+
+  <script>
+    (function() {
+      // AGENTS came from server-side ctx.agents (Python -> tojson). Cada entry e
+      // um plain dict: {key, label, total, confidence_media, red_heuristics_fired, bloqueantes}.
+      // Construimos o painel via createElement/textContent (sem innerHTML, sem template-string)
+      // — evita XSS caso futuras labels/heuristics venham de input nao-sanitizado.
+      var AGENTS = {{ ctx.agents | tojson | safe }};
+
+      function clearChildren(node) {
+        while (node.firstChild) { node.removeChild(node.firstChild); }
+      }
+      function el(tag, opts) {
+        var node = document.createElement(tag);
+        opts = opts || {};
+        if (opts.text != null) { node.textContent = String(opts.text); }
+        if (opts.style) { node.setAttribute('style', opts.style); }
+        if (opts.cls) { node.className = opts.cls; }
+        return node;
+      }
+      function kpiCard(label, value, valueColor) {
+        var wrap = el('div');
+        wrap.appendChild(el('div', {
+          text: label,
+          style: 'font-size:10px;color:var(--muted);text-transform:uppercase'
+        }));
+        var v = el('div', {
+          text: value,
+          style: 'font-size:20px;font-weight:700' + (valueColor ? (';color:' + valueColor) : '')
+        });
+        wrap.appendChild(v);
+        return wrap;
+      }
+
+      window.__eav_show_agent = function(key) {
+        var a = null;
+        for (var i = 0; i < AGENTS.length; i++) {
+          if (AGENTS[i].key === key) { a = AGENTS[i]; break; }
+        }
+        var panel = document.getElementById('agent-detail-panel');
+        if (!a || !panel) { return; }
+
+        clearChildren(panel);
+
+        var heading = el('h3', {
+          text: a.label,
+          style: 'margin-top:0;color:var(--delp-red)'
+        });
+        panel.appendChild(heading);
+
+        var grid = el('div', {
+          style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:12px;font-size:13px'
+        });
+        var conf_pct = (Number(a.confidence_media || 0) * 100).toFixed(0) + '%';
+        var heur = (a.red_heuristics_fired && a.red_heuristics_fired.length) || 0;
+        grid.appendChild(kpiCard('Items', String(a.total)));
+        grid.appendChild(kpiCard('Confidence média', conf_pct));
+        grid.appendChild(kpiCard('Heurísticas red', String(heur)));
+        grid.appendChild(kpiCard('BLOQUEANTES', String(a.bloqueantes), 'var(--delp-red)'));
+        panel.appendChild(grid);
+
+        if (heur > 0) {
+          var wrap = el('div', { style: 'margin-top:16px' });
+          wrap.appendChild(el('div', {
+            text: 'Heurísticas disparadas',
+            style: 'font-size:10px;color:var(--muted);text-transform:uppercase;margin-bottom:6px'
+          }));
+          var ul = el('ul', { style: 'margin:0;padding-left:18px;font-size:13px' });
+          for (var j = 0; j < a.red_heuristics_fired.length; j++) {
+            ul.appendChild(el('li', { text: String(a.red_heuristics_fired[j]) }));
+          }
+          wrap.appendChild(ul);
+          panel.appendChild(wrap);
+        }
+      };
+    })();
+  </script>
+</section>

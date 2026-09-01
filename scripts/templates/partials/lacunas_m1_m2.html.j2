@@ -1,0 +1,184 @@
+<section id="sankey" role="region" aria-labelledby="sankey-title">
+  <h2 id="sankey-title">§4.4 — Resolução de lacunas Modo 1 → Modo 2</h2>
+
+  {% if ctx.disabled %}
+    {# Placeholder graceful degradation: não esconde a seção ------------------ #}
+    <div style="background:#fff3cd;border:1px solid #ffe69c;color:#664d03;padding:14px 18px;border-radius:6px;font-size:13px;line-height:1.55">
+      <strong>⊘ Não disponível</strong> — {{ ctx.razao }}
+      <p style="margin:6px 0 0 0;color:var(--muted);font-size:12px">
+        O Sankey requer <code>state.modo1.lacunas_criticas</code> + <code>state.modo2.lacunas_modo1_status</code>
+        (schema state.modo2.v0.2). Quando ambos estão presentes, esta seção mostra o fluxo
+        de cada lacuna crítica do Modo 1 para um dos 3 status pós-Modo 2: <em>Resolvida</em>,
+        <em>Impacto reduzido</em> ou <em>Ainda crítica</em>.
+      </p>
+    </div>
+  {% else %}
+    {# KPI badges (contagem por status) -------------------------------------- #}
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+      {% for sk in ctx.status_order %}
+        <div style="background:var(--card-bg);border:1px solid var(--border);border-left:4px solid {{ ctx.status_colors[sk] }};border-radius:6px;padding:10px 14px;min-width:160px">
+          <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)">
+            {{ ctx.status_labels[sk] }}
+          </div>
+          <div style="font-size:24px;font-weight:700;color:{{ ctx.status_colors[sk] }};font-variant-numeric:tabular-nums">
+            {{ ctx.status_counts[sk] }}
+          </div>
+        </div>
+      {% endfor %}
+      <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:10px 14px;min-width:160px">
+        <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)">
+          Lacunas mapeadas
+        </div>
+        <div style="font-size:24px;font-weight:700;color:var(--fg);font-variant-numeric:tabular-nums">
+          {{ ctx.total_mapped }}<span style="font-size:13px;color:var(--muted);font-weight:400"> / {{ ctx.total_lacunas }}</span>
+        </div>
+      </div>
+    </div>
+
+    {# Sankey SVG container -------------------------------------------------- #}
+    <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:16px">
+      <div style="font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">
+        Fluxo — Lacuna crítica Modo 1 → Status pós-Modo 2
+      </div>
+      <svg id="sankey-vd002" aria-label="Sankey lacunas Modo 1 -> status Modo 2" role="img"
+           style="width:100%;height:auto;max-width:100%;display:block"></svg>
+      <p style="font-size:11px;color:var(--muted);margin:8px 0 0 0">
+        Hover sobre um fluxo: rótulo da lacuna + status + razão da reclassificação no Modo 2.
+        Peso uniforme (1 por lacuna) — severidade ponderada planejada para v0.7.0.
+      </p>
+    </div>
+
+    {# D3 sankey instanciação. d3.v7 + d3-sankey 0.12 já inlined no <head>. -- #}
+    <script>
+      (function() {
+        if (typeof d3 === 'undefined') {
+          console.warn('[sankey] d3 nao carregado');
+          return;
+        }
+        if (typeof d3.sankey !== 'function') {
+          console.warn('[sankey] d3-sankey nao carregado (d3.sankey undefined)');
+          return;
+        }
+        var svgEl = document.getElementById('sankey-vd002');
+        if (!svgEl) { return; }
+
+        var raw = {{ ctx.sankey_data | tojson | safe }};
+        if (!raw || !raw.nodes || raw.nodes.length === 0 || !raw.links || raw.links.length === 0) {
+          return;
+        }
+
+        var STATUS_COLOR = {{ ctx.status_colors | tojson | safe }};
+
+        var width = 760;
+        // altura dinâmica: cada lacuna ~32px + padding
+        var nLac = raw.nodes.filter(function(n) { return n.kind === 'lacuna'; }).length;
+        var height = Math.max(260, 60 + nLac * 36);
+
+        var svg = d3.select(svgEl)
+          .attr('viewBox', '0 0 ' + width + ' ' + height)
+          .attr('preserveAspectRatio', 'xMidYMid meet');
+
+        // Clear any prior render (idempotent)
+        svg.selectAll('*').remove();
+
+        var sankeyGen;
+        try {
+          sankeyGen = d3.sankey()
+            .nodeId(function(d) { return d.id; })
+            .nodeAlign(d3.sankeyJustify)
+            .nodeWidth(16)
+            .nodePadding(14)
+            .nodeSort(null)  // preserva insertion order (lacunas asc + status canonical)
+            .extent([[12, 8], [width - 12, height - 8]]);
+        } catch (err) {
+          console.error('[sankey] falha construindo gerador d3.sankey:', err);
+          return;
+        }
+
+        // Deep-copy para o gerador não mutar nosso objeto original
+        var graphInput = {
+          nodes: raw.nodes.map(function(n) { return Object.assign({}, n); }),
+          links: raw.links.map(function(l) { return Object.assign({}, l); })
+        };
+
+        var graph;
+        try {
+          graph = sankeyGen(graphInput);
+        } catch (err) {
+          console.error('[sankey] layout falhou:', err);
+          return;
+        }
+
+        // Links primeiro (atrás dos nós)
+        var linkSel = svg.append('g')
+          .attr('fill', 'none')
+          .selectAll('path')
+          .data(graph.links)
+          .enter()
+          .append('path')
+          .attr('d', d3.sankeyLinkHorizontal())
+          .attr('stroke', function(d) {
+            var tid = (d.target && d.target.id) ? d.target.id : d.target;
+            return STATUS_COLOR[tid] || '#999';
+          })
+          .attr('stroke-opacity', 0.42)
+          .attr('stroke-width', function(d) { return Math.max(2, d.width || 2); });
+
+        linkSel.append('title').text(function(d) {
+          var src = (d.source && d.source.label) ? d.source.label : d.lacuna_label || '';
+          var tgt = (d.target && d.target.id) ? d.target.id : '';
+          var tgtLabel = (d.target && d.target.label) ? d.target.label : tgt;
+          var parts = [src + '  →  ' + tgtLabel];
+          if (d.razao) { parts.push(''); parts.push('Razão: ' + d.razao); }
+          if (d.followup_flag) { parts.push('Follow-up: ' + d.followup_flag); }
+          return parts.join('\n');
+        });
+
+        // Hover highlight
+        linkSel
+          .on('mouseover', function() {
+            d3.select(this).attr('stroke-opacity', 0.75);
+          })
+          .on('mouseout', function() {
+            d3.select(this).attr('stroke-opacity', 0.42);
+          });
+
+        // Nós
+        var nodeG = svg.append('g').selectAll('g')
+          .data(graph.nodes)
+          .enter()
+          .append('g');
+
+        nodeG.append('rect')
+          .attr('x', function(d) { return d.x0; })
+          .attr('y', function(d) { return d.y0; })
+          .attr('height', function(d) { return Math.max(2, d.y1 - d.y0); })
+          .attr('width', function(d) { return d.x1 - d.x0; })
+          .attr('fill', function(d) {
+            if (d.kind === 'status') { return STATUS_COLOR[d.id] || '#444'; }
+            return '#1f1f1f';
+          })
+          .attr('stroke', '#000')
+          .attr('stroke-opacity', 0.15);
+
+        nodeG.append('title').text(function(d) {
+          return d.raw_label || d.label || d.id;
+        });
+
+        // Labels
+        svg.append('g')
+          .style('font', "11px 'Inter', system-ui, sans-serif")
+          .style('fill', '#1a1a1a')
+          .selectAll('text')
+          .data(graph.nodes)
+          .enter()
+          .append('text')
+          .attr('x', function(d) { return d.x0 < width / 2 ? d.x1 + 6 : d.x0 - 6; })
+          .attr('y', function(d) { return (d.y1 + d.y0) / 2; })
+          .attr('dy', '0.35em')
+          .attr('text-anchor', function(d) { return d.x0 < width / 2 ? 'start' : 'end'; })
+          .text(function(d) { return d.label || d.id; });
+      })();
+    </script>
+  {% endif %}
+</section>

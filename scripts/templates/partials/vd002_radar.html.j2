@@ -1,0 +1,151 @@
+<section id="vd002" role="region" aria-labelledby="vd002-title">
+  <h2 id="vd002-title">§5 VD-002 — Análise Crítica de Orçamentos</h2>
+
+  {# Banner de preview quando schema v0.1 (< 21 categorias) ----------------- #}
+  {% if ctx.is_preview %}
+    <div style="background:#fff3cd;border:1px solid #ffe69c;color:#664d03;padding:10px 14px;border-radius:6px;margin-bottom:16px;font-size:13px">
+      <strong>⚠ VD-002 preview</strong> — apenas {{ ctx.categorias_count }}/21 categorias disponíveis (schema v0.1).
+      Re-rodar <code>Modo 3 v0.2</code> para a matriz completa.
+    </div>
+  {% endif %}
+
+  {# ---- Two-column layout: radar (esquerda) + tabela de dimensoes (direita) #}
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;margin-bottom:24px">
+
+    {# Radar Chart.js ------------------------------------------------------ #}
+    <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:20px">
+      <div style="font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">
+        Radar — 6 dimensões (D4/D5 invertidos para "fora = melhor")
+      </div>
+      <div style="position:relative;width:100%;max-width:420px;aspect-ratio:1/1;margin:0 auto">
+        <canvas id="radar-vd002" aria-label="Radar VD-002 6 dimensoes" role="img"></canvas>
+      </div>
+    </div>
+
+    {# Tabela de medias por dimensao -------------------------------------- #}
+    <div>
+      <div style="font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">
+        Médias por dimensão (valores brutos)
+      </div>
+      <table style="width:100%;border-collapse:collapse;background:var(--card-bg);border:1px solid var(--border);border-radius:6px;overflow:hidden;font-size:13px">
+        <thead>
+          <tr style="background:var(--delp-red);color:white">
+            <th style="text-align:left;padding:8px 12px;font-weight:600">Dimensão</th>
+            <th style="text-align:right;padding:8px 12px;font-weight:600">Média</th>
+            <th style="text-align:center;padding:8px 12px;font-weight:600">Escala</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in ctx.dim_rows %}
+            <tr style="border-top:1px solid var(--border)">
+              <td style="padding:8px 12px;font-weight:600">
+                {{ row.label }}
+                {% if row.is_inverted %}
+                  <span style="color:var(--delp-red);font-size:11px" title="Menor = melhor (invertido no radar)">↓ invertido</span>
+                {% endif %}
+              </td>
+              <td style="padding:8px 12px;text-align:right;font-variant-numeric:tabular-nums">{{ "%.2f"|format(row.mean) }}</td>
+              <td style="padding:8px 12px;text-align:center;color:var(--muted);font-size:11px">
+                {% if row.is_inverted %}0 = ótimo · 10 = péssimo{% else %}0 = péssimo · 10 = ótimo{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p style="font-size:11px;color:var(--muted);margin-top:8px">
+        Recomendação geral: <strong>{{ ctx.recomendacao | upper }}</strong>
+        {% if ctx.is_preview %}<br><em>Médias calculadas pelo Modo 3 sobre todas as 21 categorias mesmo quando o array está em preview.</em>{% endif %}
+      </p>
+    </div>
+  </div>
+
+  {# Tabela de worst categorias preview ------------------------------------ #}
+  {% if ctx.top_categorias %}
+    <div>
+      <div style="font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">
+        Categorias com menor score (atenção crítica)
+      </div>
+      <table style="width:100%;border-collapse:collapse;background:var(--card-bg);border:1px solid var(--border);border-radius:6px;overflow:hidden;font-size:13px">
+        <thead>
+          <tr style="background:var(--delp-red);color:white">
+            <th style="text-align:left;padding:8px 12px;font-weight:600">#</th>
+            <th style="text-align:left;padding:8px 12px;font-weight:600">Categoria</th>
+            <th style="text-align:right;padding:8px 12px;font-weight:600">D1</th>
+            <th style="text-align:right;padding:8px 12px;font-weight:600">D2</th>
+            <th style="text-align:right;padding:8px 12px;font-weight:600">D3</th>
+            <th style="text-align:right;padding:8px 12px;font-weight:600">D4 ↓</th>
+            <th style="text-align:right;padding:8px 12px;font-weight:600">D5 ↓</th>
+            <th style="text-align:left;padding:8px 12px;font-weight:600">D6</th>
+            <th style="text-align:right;padding:8px 12px;font-weight:600">Score</th>
+            <th style="text-align:left;padding:8px 12px;font-weight:600">Nota</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cat in ctx.top_categorias %}
+            <tr style="border-top:1px solid var(--border)">
+              <td style="padding:8px 12px;color:var(--muted)">{{ cat.id | default(loop.index) }}</td>
+              <td style="padding:8px 12px;font-weight:600">{{ cat.nome | default("—") }}</td>
+              <td style="padding:8px 12px;text-align:right;font-variant-numeric:tabular-nums">{{ "%.1f"|format(cat.d1 | default(0) | float) }}</td>
+              <td style="padding:8px 12px;text-align:right;font-variant-numeric:tabular-nums">{{ "%.1f"|format(cat.d2 | default(0) | float) }}</td>
+              <td style="padding:8px 12px;text-align:right;font-variant-numeric:tabular-nums">{{ "%.1f"|format(cat.d3 | default(0) | float) }}</td>
+              <td style="padding:8px 12px;text-align:right;font-variant-numeric:tabular-nums">{{ "%.1f"|format(cat.d4 | default(0) | float) }}</td>
+              <td style="padding:8px 12px;text-align:right;font-variant-numeric:tabular-nums">{{ "%.1f"|format(cat.d5 | default(0) | float) }}</td>
+              <td style="padding:8px 12px;color:var(--muted)">{{ cat.d6_label | default("—") }}</td>
+              <td style="padding:8px 12px;text-align:right;font-weight:700;color:{% if cat.score_medio is defined and cat.score_medio < 7 %}var(--delp-red){% else %}var(--fg){% endif %};font-variant-numeric:tabular-nums">{{ "%.2f"|format(cat.score_medio | default(0) | float) }}</td>
+              <td style="padding:8px 12px;color:var(--muted);font-size:12px">{{ cat.nota | default("") }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="color:var(--muted);font-size:13px;margin-top:8px">
+      Nenhuma categoria com score &lt; 8.5 — análise saudável ou dados ausentes.
+    </p>
+  {% endif %}
+
+  {# Chart.js instanciacao. Vendor (Chart.js 4.4) ja foi inlined no <head>, ----
+     entao `Chart` esta definido quando este <script> roda. IIFE evita poluir
+     globals (D3 entra em Group 9 e pode colidir com nomes curtos). ---------- #}
+  <script>
+    (function() {
+      if (typeof Chart === 'undefined') { return; }
+      var canvas = document.getElementById('radar-vd002');
+      if (!canvas) { return; }
+      var ctx = canvas.getContext('2d');
+      var radarData = {{ ctx.radar_data | tojson | safe }};
+      try {
+        new Chart(ctx, {
+          type: 'radar',
+          data: radarData,
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function(item) {
+                    return item.label + ': ' + item.formattedValue + ' / 10';
+                  }
+                }
+              }
+            },
+            scales: {
+              r: {
+                min: 0,
+                max: 10,
+                ticks: { stepSize: 2, backdropColor: 'transparent', color: '#888', font: { size: 10 } },
+                pointLabels: { font: { size: 11, weight: '600' }, color: '#1a1a1a' },
+                grid: { color: '#ddd' },
+                angleLines: { color: '#ddd' }
+              }
+            }
+          }
+        });
+      } catch (err) {
+        console.error('[vd002] Chart.js radar instantiation failed:', err);
+      }
+    })();
+  </script>
+</section>

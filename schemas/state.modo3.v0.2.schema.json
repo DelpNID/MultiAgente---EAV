@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://delp.com.br/eav-piloto/schemas/state.modo3.v0.2",
+  "title": "Modo 3 State Aggregate (VD-002 Evaluator)",
+  "description": "Agregação final do Modo 3 — input direto do rendering Modo 4. v0.2: categorias array obrigatório (Class D fix) + d6_numeric (D1) + flat contingencia keys via top-level (Contract B3).",
+  "type": "object",
+  "required": [
+    "schema",
+    "project_slug",
+    "tenant_id",
+    "vertical_id",
+    "modo_concluido",
+    "produced_at",
+    "agent_version",
+    "proposal_type",
+    "product_type",
+    "recomendacao_geral",
+    "recomendacao_rationale",
+    "vd002_completo",
+    "contingencia",
+    "alertas_reuniao_fechamento_etapa13",
+    "next_steps"
+  ],
+  "properties": {
+    "schema": { "const": "state.modo3.v0.2" },
+    "project_slug": { "type": "string" },
+    "tenant_id": { "type": "string" },
+    "vertical_id": { "type": "string" },
+    "modo_concluido": { "const": 3 },
+    "produced_at": { "type": "string", "format": "date-time" },
+    "agent_version": { "type": "string", "pattern": "^0\\.2\\." },
+    "proposal_type": { "enum": ["estimativa", "b2b", "compra"] },
+    "product_type": { "enum": ["subsea", "vasos", "estruturas"] },
+
+    "recomendacao_geral": { "enum": ["apta", "atencao", "riscos_materiais"] },
+    "recomendacao_rationale": {
+      "type": "string",
+      "minLength": 50,
+      "description": "Parágrafo narrativo (>=50 chars). Não pode ser apenas bold tag ou label — Class K fix."
+    },
+
+    "vd002_completo": {
+      "type": "object",
+      "required": [
+        "categorias_total",
+        "scores_total",
+        "categoria_mais_critica",
+        "categoria_mais_saudavel",
+        "categorias",
+        "score_medio_invertido_corrigido",
+        "medias_por_dimensao"
+      ],
+      "properties": {
+        "categorias_total": { "const": 21 },
+        "scores_total": { "const": 126 },
+        "categoria_mais_critica": { "type": "string" },
+        "categoria_mais_saudavel": { "type": "string" },
+
+        "categorias": {
+          "type": "array",
+          "minItems": 21,
+          "maxItems": 21,
+          "description": "Class D fix — array de 21 objetos, um por categoria VD-002 Rev28.",
+          "items": {
+            "type": "object",
+            "required": ["id", "nome", "d1", "d2", "d3", "d4", "d5", "d6_numeric", "d6_label"],
+            "properties": {
+              "id": { "type": "integer", "minimum": 1, "maximum": 21 },
+              "nome": { "type": "string", "minLength": 2 },
+              "d1": { "type": "number", "minimum": 0, "maximum": 10 },
+              "d2": { "type": "number", "minimum": 0, "maximum": 10 },
+              "d3": { "type": "number", "minimum": 0, "maximum": 10 },
+              "d4": { "type": "number", "minimum": 0, "maximum": 10, "description": "Invertido — menor = melhor" },
+              "d5": { "type": "number", "minimum": 0, "maximum": 10, "description": "Invertido — menor = melhor" },
+              "d6_numeric": {
+                "enum": [2, 5, 8],
+                "description": "D1 fix — mapping fixo: baixo=2, medio=5, alto=8"
+              },
+              "d6_label": { "enum": ["baixo", "medio", "alto"] },
+              "nota": { "type": "string" }
+            }
+          }
+        },
+
+        "score_medio_invertido_corrigido": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "description": "Fórmula correta: média de (d1+d2+d3+(10-d4)+(10-d5))/5 sobre as 21 categorias."
+        },
+
+        "medias_por_dimensao": {
+          "type": "object",
+          "required": ["d1_clareza", "d2_completude", "d3_consistencia", "d4_risco_invertido", "d5_premissa_invertido", "d6_impacto_distribuicao"],
+          "properties": {
+            "d1_clareza": { "type": "number" },
+            "d2_completude": { "type": "number" },
+            "d3_consistencia": { "type": "number" },
+            "d4_risco_invertido": { "type": "number" },
+            "d5_premissa_invertido": { "type": "number" },
+            "d6_impacto_distribuicao": {
+              "type": "object",
+              "required": ["alto", "medio", "baixo"],
+              "properties": {
+                "alto": { "type": "integer", "minimum": 0, "maximum": 21 },
+                "medio": { "type": "integer", "minimum": 0, "maximum": 21 },
+                "baixo": { "type": "integer", "minimum": 0, "maximum": 21 }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "contingencia": {
+      "type": "object",
+      "required": ["metodo", "percentual_calibrado", "justificativa", "breakdown_principais_impactos_pct"],
+      "properties": {
+        "metodo": { "enum": ["5_fixo", "b2b_categoria_pesos", "soma_impactos_mais_3"] },
+        "percentual_calibrado": { "type": "number", "minimum": 0, "maximum": 30 },
+        "percentual_raw_worst_case": { "type": "number", "minimum": 0, "maximum": 100 },
+        "valor_brl": { "type": ["number", "null"] },
+        "valor_brl_nota": { "type": "string" },
+        "justificativa": { "type": "string", "minLength": 50 },
+        "breakdown_principais_impactos_pct": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["flag_id", "categoria", "impacto_pct_worst", "descricao"],
+            "properties": {
+              "flag_id": { "type": "string" },
+              "categoria": { "type": "string" },
+              "impacto_pct_worst": { "type": "number" },
+              "descricao": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+
+    "alertas_reuniao_fechamento_etapa13": {
+      "type": "object",
+      "required": ["total", "P1_count", "P2_count", "P3_count", "P1_top"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "P1_count": { "type": "integer", "minimum": 0 },
+        "P2_count": { "type": "integer", "minimum": 0 },
+        "P3_count": { "type": "integer", "minimum": 0 },
+        "P1_top": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^P1-" }
+        },
+        "P2_top": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "P3_top": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+
+    "diretoria_validacao_necessaria": { "type": "object" },
+
+    "next_steps": {
+      "type": "object",
+      "required": ["modo4_variantes", "default_modo4"],
+      "properties": {
+        "modo4_variantes": {
+          "type": "object",
+          "properties": {
+            "modo4_mvp_markdown": { "type": "string" },
+            "modo4_full_office": { "type": "string" }
+          }
+        },
+        "default_modo4": { "enum": ["full", "mvp"] },
+        "reuniao_fechamento_etapa13": { "type": "string" },
+        "diretoria_etapa18": { "type": "string" }
+      }
+    }
+  }
+}

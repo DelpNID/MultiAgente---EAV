@@ -1,0 +1,39 @@
+<section id="tipo" role="region" aria-labelledby="tipo-title">
+  <h2 id="tipo-title">Tipo de proposta &amp; produto</h2>
+  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px">
+    <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:20px">
+      <div style="font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase">Tipo proposta</div>
+      <div style="display:flex;align-items:baseline;gap:12px;margin-top:8px">
+        <div style="font-size:28px;font-weight:700;color:var(--delp-red);text-transform:uppercase">{{ ctx.proposta.tipo }}</div>
+        <div style="font-size:13px;color:var(--muted)">confiança {{ ctx.proposta.confidence }}</div>
+      </div>
+      {% if ctx.proposta.sinais %}
+        <div style="font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin:16px 0 6px 0">Sinais usados</div>
+        <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.5">
+          {% for sinal in ctx.proposta.sinais %}
+            <li style="margin-bottom:4px">{{ sinal }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p style="color:var(--muted);font-size:13px;margin-top:12px">— Sem sinais registrados —</p>
+      {% endif %}
+    </div>
+    <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:20px">
+      <div style="font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase">Tipo produto</div>
+      <div style="display:flex;align-items:baseline;gap:12px;margin-top:8px">
+        <div style="font-size:28px;font-weight:700;color:var(--delp-red);text-transform:uppercase">{{ ctx.produto.tipo }}</div>
+        <div style="font-size:13px;color:var(--muted)">confiança {{ ctx.produto.confidence }}</div>
+      </div>
+      {% if ctx.produto.sinais %}
+        <div style="font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin:16px 0 6px 0">Sinais usados</div>
+        <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.5">
+          {% for sinal in ctx.produto.sinais %}
+            <li style="margin-bottom:4px">{{ sinal }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p style="color:var(--muted);font-size:13px;margin-top:12px">— Sem sinais registrados —</p>
+      {% endif %}
+    </div>
+  </div>
+</section>

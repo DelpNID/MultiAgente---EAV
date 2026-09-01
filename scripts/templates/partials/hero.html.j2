@@ -1,0 +1,38 @@
+<section id="hero" role="region" aria-labelledby="hero-title">
+  <div style="background:linear-gradient(135deg,{{ ctx.recomendacao_cor }},#7a0000);color:white;padding:48px 32px;border-radius:8px;margin-bottom:24px">
+    <div style="font-size:11px;letter-spacing:3px;opacity:.85">RECOMENDAÇÃO</div>
+    <h1 id="hero-title" style="font-size:48px;font-weight:700;margin:8px 0 16px 0;color:white">{{ ctx.recomendacao_label }}</h1>
+    {% if ctx.recomendacao_justificativa %}
+      <p style="font-size:14px;opacity:.95;max-width:820px;line-height:1.55">{{ ctx.recomendacao_justificativa }}</p>
+    {% endif %}
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+    {% for kpi in ctx.kpis %}
+      <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:20px;text-align:center">
+        <div style="font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase">{{ kpi.label }}</div>
+        <div style="font-size:32px;font-weight:700;color:var(--delp-red);margin-top:8px">{{ kpi.value }}</div>
+        {% if kpi.of is not none %}
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">de {{ kpi.of }}</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+  <div style="margin-top:32px;padding:16px 0;border-top:1px solid var(--border)">
+    <div style="font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:12px">Pipeline EAV — 4 modos</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+      {% for entry in ctx.timeline %}
+        <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:4px;padding:12px;text-align:center">
+          <div style="font-size:12px;font-weight:600;color:var(--delp-red)">{{ entry.label }}</div>
+          {% if entry.wall_clock_s %}
+            <div style="font-size:11px;color:var(--muted);margin-top:4px">{{ entry.wall_clock_s }}s</div>
+          {% else %}
+            <div style="font-size:11px;color:var(--muted);margin-top:4px">—</div>
+          {% endif %}
+          {% if entry.agents_count %}
+            <div style="font-size:10px;color:var(--muted)">{{ entry.agents_count }} agentes</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>

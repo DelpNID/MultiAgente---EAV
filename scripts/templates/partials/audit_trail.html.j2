@@ -1,0 +1,113 @@
+<section id="audit" role="region" aria-labelledby="audit-title">
+  <h2 id="audit-title">§9 — Audit trail</h2>
+
+  {% if ctx.disabled %}
+    <div style="background:#f4f4f5;border:1px solid var(--border);color:var(--muted);padding:18px 22px;border-radius:6px;font-size:14px;line-height:1.55">
+      <strong>Sem audit events registrados</strong> — {{ ctx.razao }}
+    </div>
+  {% else %}
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px">
+      <div style="font-size:13px;color:var(--muted);line-height:1.5">
+        <strong style="color:var(--fg)">{{ ctx.filtered_count }}</strong> evento{{ '' if ctx.filtered_count == 1 else 's' }} registrado{{ '' if ctx.filtered_count == 1 else 's' }} para este projeto.
+        {% if ctx.filtered_count > ctx.default_visible %}
+          Exibindo os <strong style="color:var(--fg)" id="audit-shown-label">{{ ctx.shown_count }}</strong> mais recentes.
+        {% endif %}
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;font-size:12px">
+        <label for="audit-filter-action" style="color:var(--muted)">Tipo:</label>
+        <select id="audit-filter-action" style="padding:4px 8px;border:1px solid var(--border);background:var(--card-bg);color:var(--fg);font-size:12px;border-radius:4px">
+          <option value="">Todos</option>
+          {% for a in ctx.action_types %}
+            <option value="{{ a }}">{{ a }}</option>
+          {% endfor %}
+        </select>
+        {% if ctx.filtered_count > ctx.default_visible %}
+          <button type="button" id="audit-toggle-all"
+                  data-state="limited"
+                  data-visible="{{ ctx.default_visible }}"
+                  data-total="{{ ctx.filtered_count }}"
+                  style="padding:4px 12px;border:1px solid var(--border);background:var(--card-bg);color:var(--fg);font-size:12px;border-radius:4px;cursor:pointer">
+            Ver todos ({{ ctx.filtered_count }})
+          </button>
+        {% endif %}
+      </div>
+    </div>
+
+    {# Vertical timeline. Each <li> carries data-action so the filter can toggle visibility. #}
+    <ol id="audit-timeline" style="list-style:none;margin:0;padding:0 0 0 6px;position:relative">
+      {# Spine line (rendered as a left border on the list itself) #}
+      <div aria-hidden="true" style="position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--border)"></div>
+      {% for ev in ctx.events %}
+        <li class="audit-event"
+            data-action="{{ ev.action }}"
+            data-index="{{ loop.index0 }}"
+            {% if loop.index0 >= ctx.default_visible %}data-extra="1" style="display:none;position:relative;padding:8px 0 8px 28px"{% else %}style="position:relative;padding:8px 0 8px 28px"{% endif %}>
+          {# Dot #}
+          <span aria-hidden="true" style="position:absolute;left:0;top:14px;width:14px;height:14px;border-radius:50%;background:{{ ev.color }};border:3px solid var(--bg);box-sizing:content-box"></span>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;font-size:13px;line-height:1.5">
+            <span style="font-variant-numeric:tabular-nums;color:var(--muted);min-width:90px;font-size:12px">{{ ev.ts_short }}</span>
+            <span style="font-weight:600;color:var(--fg)">{{ ev.action }}</span>
+            <span style="color:var(--muted);font-size:12px">·</span>
+            <span style="color:var(--fg);font-size:12px">{{ ev.actor }}</span>
+            {% if ev.payload_hash_short %}
+              <span style="color:var(--muted);font-size:11px;font-family:'SFMono-Regular',Consolas,monospace">#{{ ev.payload_hash_short }}</span>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
+
+    <p style="font-size:11px;color:var(--muted);margin:18px 0 0 0;line-height:1.5">
+      Fonte: <code style="font-family:'SFMono-Regular',Consolas,monospace">outputs/audit/&lt;YYYY-MM-DD&gt;/audit-events.jsonl</code>.
+      Eventos ordenados do mais recente para o mais antigo. Filtro <strong>Tipo</strong> opera em cima dos eventos visíveis.
+    </p>
+
+    <script>
+      (function() {
+        var sel = document.getElementById('audit-filter-action');
+        var list = document.getElementById('audit-timeline');
+        var toggle = document.getElementById('audit-toggle-all');
+        var shownLabel = document.getElementById('audit-shown-label');
+        if (!sel || !list) return;
+        var items = list.querySelectorAll('li.audit-event');
+        var defaultVisible = {{ ctx.default_visible }};
+        var totalCount = {{ ctx.filtered_count }};
+
+        function applyFilters() {
+          var chosen = sel.value;
+          var showAll = toggle ? toggle.getAttribute('data-state') === 'all' : true;
+          var matched = 0;
+          items.forEach(function(li) {
+            var actionOk = !chosen || li.getAttribute('data-action') === chosen;
+            var isExtra = li.getAttribute('data-extra') === '1';
+            var indexOk = showAll || !isExtra;
+            if (actionOk && indexOk) {
+              li.style.display = '';
+              matched += 1;
+            } else {
+              li.style.display = 'none';
+            }
+          });
+          if (shownLabel) {
+            shownLabel.textContent = String(matched);
+          }
+        }
+
+        sel.addEventListener('change', applyFilters);
+        if (toggle) {
+          toggle.addEventListener('click', function() {
+            var state = toggle.getAttribute('data-state');
+            if (state === 'limited') {
+              toggle.setAttribute('data-state', 'all');
+              toggle.textContent = 'Mostrar últimos ' + defaultVisible;
+            } else {
+              toggle.setAttribute('data-state', 'limited');
+              toggle.textContent = 'Ver todos (' + totalCount + ')';
+            }
+            applyFilters();
+          });
+        }
+      })();
+    </script>
+  {% endif %}
+</section>

@@ -1,0 +1,41 @@
+<section id="ficha-tecnica" role="region" aria-labelledby="ficha-title">
+  <h2 id="ficha-title">§3.5 — Ficha Técnica do Equipamento</h2>
+
+  {% if ctx.curation_pending %}
+    <div style="background:rgba(255,193,7,0.08);border:1px solid #ffc107;border-radius:6px;padding:16px">
+      <strong>⚠ Curadoria pendente para product_type "{{ ctx.product_type }}"</strong>
+      <p style="margin:8px 0 0;font-size:13px">
+        Itens técnicos detalhados disponíveis em <a href="#items">§4.1 Items Explorer</a> — filtre por agente.
+        Esta seção ganhará curadoria dedicada quando o 1º projeto "{{ ctx.product_type }}" for analisado.
+      </p>
+    </div>
+  {% else %}
+    <div style="margin-bottom:12px;font-size:11px;color:var(--muted)">
+      {{ ctx.total_rendered }}/{{ ctx.total_curated }} specs curados ·
+      <em>clique em cada card para expandir o conteúdo completo</em>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">
+      {% for c in ctx.cards %}
+      <details style="background:var(--card-bg);border:1px solid var(--border);
+                      border-left:3px solid {{ c.badge_color }};border-radius:4px;padding:10px 12px">
+        <summary style="cursor:pointer;font-weight:600;font-size:13px;
+                        display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <span>{{ c.label }}</span>
+          <span style="font-size:9px;text-transform:uppercase;letter-spacing:1px;
+                       color:{{ c.badge_color }};font-weight:700;white-space:nowrap">{{ c.state }}</span>
+        </summary>
+        <div style="margin-top:10px;font-size:12px;line-height:1.5;color:var(--text)">
+          <div style="white-space:pre-wrap">{{ c.value }}</div>
+          {% if c.source %}
+          <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);
+                      font-size:10px;color:var(--muted)">
+            <strong>Fonte:</strong> {{ c.source.doc | default("—") }} ·
+            {{ c.source.section | default("—") }}
+          </div>
+          {% endif %}
+        </div>
+      </details>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>

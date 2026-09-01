@@ -1,0 +1,10 @@
+# Dev/test dependencies for eav-piloto v0.6.0+
+# Install: pip install --user -r requirements-dev.txt
+
+pytest>=8.0.0           # test runner (used by all tests/test_*.py)
+html5lib>=1.1           # HTML5 strict parser (used in Group 15 / Task E1 integration tests
+                        # to validate that relatorio-interativo.html parses as valid HTML5)
+pytest-mock>=3.12.0     # mocker fixture (staged for upcoming in-process unit tests of
+                        # html_sections/*.py — Group 4 onward)
+jinja2>=3.1.0           # HTMLBuilder templating engine (base.html.j2 + partials/*) —
+                        # added in Group 4 / Task C1 (v0.6.0)

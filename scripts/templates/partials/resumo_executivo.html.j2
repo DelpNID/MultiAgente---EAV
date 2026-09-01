@@ -1,0 +1,20 @@
+<section id="resumo-executivo" role="region" aria-labelledby="resumo-title">
+  <h2 id="resumo-title">§0 — Resumo Executivo</h2>
+  <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:24px">
+    {% if ctx.is_placeholder %}
+      <p style="margin:0;color:var(--muted);font-style:italic">{{ ctx.paragrafo }}</p>
+    {% else %}
+      <p style="font-size:15px;line-height:1.65;margin:0 0 18px">{{ ctx.paragrafo }}</p>
+      {% if ctx.fatos %}
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:12px">
+        {% for f in ctx.fatos %}
+        <div style="border-left:3px solid var(--delp-red);padding-left:10px">
+          <div style="color:var(--muted);text-transform:uppercase;font-size:9px;letter-spacing:1px">{{ f.label }}</div>
+          <div style="font-weight:600;margin-top:2px">{{ f.value }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endif %}
+  </div>
+</section>

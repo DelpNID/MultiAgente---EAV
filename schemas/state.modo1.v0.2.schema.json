@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://delp.com.br/eav-piloto/schemas/state.modo1.v0.2",
+  "title": "Modo 1 State Aggregate (Checklist + Tipo Detection)",
+  "description": "Agregação consolidada do Modo 1 — single-source-of-truth do rendering Modo 4. v0.2: adiciona client_final/epc estruturados + lacunas_criticas array + documentos.matriz_3x3 (Class C fix).",
+  "type": "object",
+  "required": [
+    "schema",
+    "project_slug",
+    "tenant_id",
+    "vertical_id",
+    "modo_concluido",
+    "produced_at",
+    "proposal_type",
+    "proposal_type_confidence",
+    "product_type",
+    "product_type_confidence",
+    "documentos",
+    "lacunas_criticas",
+    "client_final",
+    "epc"
+  ],
+  "properties": {
+    "schema": { "const": "state.modo1.v0.2" },
+    "project_slug": { "type": "string", "pattern": "^P-" },
+    "tenant_id": { "type": "string" },
+    "vertical_id": { "type": "string" },
+    "modo_concluido": { "const": 1 },
+    "produced_at": { "type": "string", "format": "date-time" },
+    "proposal_type": { "enum": ["estimativa", "b2b", "compra"] },
+    "proposal_type_confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "product_type": { "enum": ["subsea", "vasos", "estruturas"] },
+    "product_type_confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "low_confidence": { "type": "boolean" },
+    "confidence_at_floor_warning": { "type": "boolean" },
+    "confidence_at_floor_note": { "type": "string" },
+
+    "documentos": {
+      "type": "object",
+      "required": ["total", "recebidos", "pendentes", "ilegiveis", "criticos", "importantes", "referencia"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "recebidos": { "type": "integer", "minimum": 0 },
+        "pendentes": { "type": "integer", "minimum": 0 },
+        "ilegiveis": { "type": "integer", "minimum": 0 },
+        "criticos": { "type": "integer", "minimum": 0 },
+        "importantes": { "type": "integer", "minimum": 0 },
+        "referencia": { "type": "integer", "minimum": 0 },
+        "size_total_kb": { "type": "integer" },
+        "size_total_mb": { "type": "number" },
+        "pages_total": { "type": "integer" },
+        "pages_total_note": { "type": "string" },
+        "matriz_3x3": {
+          "type": "object",
+          "description": "Cross-tab estado × tipo (Class C fix). Necessária para RTC Tabela 3 sem aproximação.",
+          "required": ["recebidos", "pendentes", "ilegiveis"],
+          "properties": {
+            "recebidos": {
+              "type": "object",
+              "required": ["criticos", "importantes", "referencia"],
+              "properties": {
+                "criticos": { "type": "integer", "minimum": 0 },
+                "importantes": { "type": "integer", "minimum": 0 },
+                "referencia": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "pendentes": {
+              "type": "object",
+              "required": ["criticos", "importantes", "referencia"],
+              "properties": {
+                "criticos": { "type": "integer", "minimum": 0 },
+                "importantes": { "type": "integer", "minimum": 0 },
+                "referencia": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "ilegiveis": {
+              "type": "object",
+              "required": ["criticos", "importantes", "referencia"],
+              "properties": {
+                "criticos": { "type": "integer", "minimum": 0 },
+                "importantes": { "type": "integer", "minimum": 0 },
+                "referencia": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "lacunas_criticas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "tipo_documento", "status", "criticidade", "proposed_action"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^lacuna-" },
+          "tipo_documento": { "type": "string" },
+          "status": { "enum": ["pendente", "resolvido", "impacto_reduzido"] },
+          "criticidade": { "enum": ["critico", "importante", "referencia"] },
+          "proposed_action": { "type": "string", "minLength": 20 },
+          "referencia_kb": { "type": "string" }
+        }
+      }
+    },
+
+    "documentos_excluidos_overlay": { "type": "array", "items": { "type": "string" } },
+    "documentos_ilegiveis": { "type": "object" },
+    "documentos_revisao_superseded": { "type": "array" },
+    "documentos_mesmo_codigo_escopo_distinto": { "type": "array" },
+
+    "client_final": {
+      "type": "object",
+      "required": ["nome", "confidence"],
+      "properties": {
+        "nome": { "type": "string", "minLength": 2 },
+        "campo": { "type": "string" },
+        "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "evidencia": { "type": "string" }
+      }
+    },
+
+    "epc": {
+      "type": "object",
+      "required": ["nome", "confidence"],
+      "properties": {
+        "nome": { "type": "string", "minLength": 2 },
+        "papel": { "type": "string" },
+        "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "evidencia": { "type": "string" }
+      }
+    }
+  }
+}
